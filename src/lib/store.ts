@@ -1,92 +1,95 @@
 import { create } from "zustand";
+import type {
+  FullAnalysis,
+  RFPMetadata,
+  ParsedDocument,
+  AnalysisStep,
+  AnalysisSummary,
+} from "./types";
 
-export type TabValue = "analyze" | "history";
+interface AppStore {
+  // View state
+  view: "home" | "analysis";
+  setView: (view: "home" | "analysis") => void;
 
-export interface AgentStep {
-  id: string;
-  name: string;
-  description: string;
-  status: "pending" | "running" | "completed" | "error";
-  output?: string;
+  // Scrape result
+  metadata: RFPMetadata | null;
+  setMetadata: (metadata: RFPMetadata | null) => void;
+
+  // Uploaded files info
+  uploadedFiles: { filename: string; path: string; documentType: string; size: number; format: string; textLength: number }[];
+  setUploadedFiles: (files: AppStore["uploadedFiles"]) => void;
+
+  // Processing
+  isProcessing: boolean;
+  setIsProcessing: (v: boolean) => void;
+  processingMessage: string;
+  setProcessingMessage: (msg: string) => void;
+  steps: AnalysisStep[];
+  setSteps: (steps: AnalysisStep[]) => void;
+  updateStep: (id: string, update: Partial<AnalysisStep>) => void;
+
+  // Analysis result
+  analysis: FullAnalysis | null;
+  setAnalysis: (analysis: FullAnalysis | null) => void;
+
+  // Analyses history (saved in memory)
+  analyses: AnalysisSummary[];
+  addAnalysis: (summary: AnalysisSummary) => void;
+
+  // Reset
+  reset: () => void;
 }
 
-export interface AnalysisResult {
-  analysis_id: string;
-  status: "pending" | "running" | "completed" | "error";
-  rfp_extraction: string;
-  technical_assessment: string;
-  financial_assessment: string;
-  legal_assessment: string;
-  debate_history: string;
-  optimization_plan: string;
-  final_proposal: string;
-  agent_log: Array<{ agent: string; timestamp: string }>;
-  created_at: string;
-  completed_at?: string;
-  current_agent?: string;
-  progress?: number;
-  error?: string;
-}
+const defaultSteps: AnalysisStep[] = [
+  { id: "scrape", name: "Extraction des données", description: "Récupération des informations du marché", status: "pending" },
+  { id: "parse", name: "Analyse des documents", description: "Extraction du contenu des fichiers PDF, Excel, Word", status: "pending" },
+  { id: "technical", name: "Spécifications techniques", description: "Analyse du CCTP : surfaces, fréquences, personnel", status: "pending" },
+  { id: "admin", name: "Clauses administratives", description: "Analyse du CCAP : pénalités, obligations, garanties", status: "pending" },
+  { id: "pricing", name: "Analyse financière", description: "Extraction des données de prix DPGF/BPU", status: "pending" },
+  { id: "risks", name: "Évaluation des risques", description: "Identification et classification des risques", status: "pending" },
+  { id: "recommendations", name: "Recommandations", description: "Génération des recommandations stratégiques", status: "pending" },
+  { id: "report", name: "Rapport final", description: "Compilation du rapport d'analyse complet", status: "pending" },
+];
 
-interface AppState {
-  activeTab: TabValue;
-  setActiveTab: (tab: TabValue) => void;
+export const useAppStore = create<AppStore>((set, get) => ({
+  view: "home",
+  setView: (view) => set({ view }),
 
-  // Analysis state
-  isAnalyzing: boolean;
-  rfpText: string;
-  setRfpText: (text: string) => void;
-  companyInfo: string;
-  setCompanyInfo: (info: string) => void;
+  metadata: null,
+  setMetadata: (metadata) => set({ metadata }),
 
-  // Agent pipeline
-  agentSteps: AgentStep[];
-  setAgentSteps: (steps: AgentStep[]) => void;
-  updateAgentStep: (id: string, update: Partial<AgentStep>) => void;
+  uploadedFiles: [],
+  setUploadedFiles: (files) => set({ uploadedFiles: files }),
 
-  // Results
-  currentAnalysis: AnalysisResult | null;
-  setCurrentAnalysis: (analysis: AnalysisResult | null) => void;
-
-  // History
-  analysisHistory: AnalysisResult[];
-  addToHistory: (analysis: AnalysisResult) => void;
-}
-
-export const useAppStore = create<AppState>((set) => ({
-  activeTab: "analyze",
-  setActiveTab: (tab) => set({ activeTab: tab }),
-
-  isAnalyzing: false,
-  rfpText: "",
-  setRfpText: (text) => set({ rfpText: text }),
-  companyInfo: "",
-  setCompanyInfo: (info) => set({ companyInfo: info }),
-
-  agentSteps: [
-    { id: "extract", name: "RFP Extractor", description: "Parsing RFP document and extracting requirements", status: "pending" },
-    { id: "technical", name: "Technical Analyst", description: "Evaluating technical feasibility and gaps", status: "pending" },
-    { id: "financial", name: "Financial Analyst", description: "Estimating costs and pricing strategy", status: "pending" },
-    { id: "legal", name: "Legal Analyst", description: "Reviewing compliance and contractual terms", status: "pending" },
-    { id: "proponent", name: "Proponent", description: "Building the case to submit a proposal", status: "pending" },
-    { id: "critic", name: "Critic", description: "Challenging the proposal with risk arguments", status: "pending" },
-    { id: "committee", name: "Bid Committee", description: "Making the final go/no-go decision", status: "pending" },
-    { id: "writer", name: "Proposal Writer", description: "Generating the complete proposal document", status: "pending" },
-  ],
-  setAgentSteps: (steps) => set({ agentSteps: steps }),
-  updateAgentStep: (id, update) =>
+  isProcessing: false,
+  setIsProcessing: (v) => set({ isProcessing: v }),
+  processingMessage: "",
+  setProcessingMessage: (msg) => set({ processingMessage: msg }),
+  steps: [...defaultSteps],
+  setSteps: (steps) => set({ steps }),
+  updateStep: (id, update) =>
     set((state) => ({
-      agentSteps: state.agentSteps.map((s) =>
-        s.id === id ? { ...s, ...update } : s
-      ),
+      steps: state.steps.map((s) => (s.id === id ? { ...s, ...update } : s)),
     })),
 
-  currentAnalysis: null,
-  setCurrentAnalysis: (analysis) => set({ currentAnalysis: analysis }),
+  analysis: null,
+  setAnalysis: (analysis) => set({ analysis }),
 
-  analysisHistory: [],
-  addToHistory: (analysis) =>
+  analyses: [],
+  addAnalysis: (summary) =>
     set((state) => ({
-      analysisHistory: [analysis, ...state.analysisHistory].slice(0, 50),
+      analyses: [summary, ...state.analyses].slice(0, 20),
     })),
+
+  reset: () =>
+    set({
+      view: "home",
+      metadata: null,
+      uploadedFiles: [],
+      isProcessing: false,
+      processingMessage: "",
+      steps: [...defaultSteps],
+      analysis: null,
+    }),
 }));

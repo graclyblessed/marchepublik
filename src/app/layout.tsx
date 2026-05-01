@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/toaster";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,17 +13,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MarchePublik — Multi-Agent RFP Analysis",
+  title: "MarchePublik — Analyseur de Marchés Publics",
   description:
-    "Multi-agent LLM framework that analyses RFPs (appels d'offre), evaluates feasibility, debates the opportunity, and generates competitive proposals. Built with LangGraph.",
+    "Analysez automatiquement les appels d'offres publics français. Extraction des données, analyse des risques, recommandations stratégiques.",
   keywords: [
-    "RFP",
-    "appel d'offre",
-    "marche public",
-    "proposal",
-    "multi-agent",
-    "LLM",
-    "LangGraph",
+    "marché public",
+    "appel d'offres",
+    "analyse RFP",
+    "CCTP",
+    "CCAP",
+    "DPGF",
+    "BPU",
+    "marches-publics.gouv.fr",
   ],
 };
 
@@ -34,12 +34,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="fr" className="dark" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
-        <Toaster />
       </body>
     </html>
   );
